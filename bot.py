@@ -21,11 +21,11 @@ def keep_alive():
 # --- Configurações dos IDs dos Canais e Cargos ---
 TOKEN = os.environ.get("TOKEN")
 
-CANAL_ENTRADA_ID = 1561141242140557412    # Entrada
-CANAL_APROVACAO_ID = 1561141268770455602  # Aprovação
-CANAL_SAIU_ID = 1561141294800314428       # Saiu
+CANAL_ENTRADA_ID = 1571368908357763152    # Entrada
+CANAL_APROVACAO_ID = 1571368950019653752  # Aprovação
+CANAL_SAIU_ID = 1571368927534129303       # Saiu
 
-CARGO_APROVADO_ID = 1561161288573526056   # Cargo dado ao ser aprovado
+CARGO_APROVADO_ID = 1571362107444826192   # Cargo dado ao ser aprovado
 
 intents = discord.Intents.default()
 intents.members = True
