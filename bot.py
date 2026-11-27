@@ -1,10 +1,8 @@
 import os
-import asyncio
 from flask import Flask
 from threading import Thread
 import discord
 from discord.ext import commands, tasks
-import yt_dlp
 
 # --- Configuração do Servidor Web para o UptimeRobot ---
 app = Flask('')
@@ -28,46 +26,14 @@ CANAL_SELECIONAR_ID = 1575898114357731531    # Canal de selecionar quem vai apro
 CANAL_APROVACAO_ID = 1575898705930883214     # Canal que mostra os logs/botões pra aprovar as pessoas
 CANAL_SAIU_ID = 1575898159555551314          # Canal de log de quem saiu do servidor
 CANAL_STATUS_ID = 1575901558254731417        # Canal de status a cada 5 minutos
-CANAL_MUSICA_ID = 1575906442471538738        # Canal exclusivo para comandos de música
 
 CARGO_APROVADO_ID = 1573623632855572480      # Cargo dado ao ser aprovado
 
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
-intents.voice_states = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
-
-# --- Configurações do Player de Música (SoundCloud otimizado) ---
-YDL_OPTIONS = {
-    'format': 'bestaudio/best',
-    'noplaylist': True,
-    'default_search': 'scsearch',
-    'quiet': True,
-}
-
-# Opções de FFmpeg com buffer, reconexão e ganho de volume para evitar silêncio
-FFMPEG_OPTIONS = {
-    'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -nostdin',
-    'options': '-vn -af volume=2.0'
-}
-
-filas_musica = {}
-
-def tocar_proxima(ctx):
-    guild_id = ctx.guild.id
-    if guild_id in filas_musica and len(filas_musica[guild_id]) > 0:
-        url, titulo = filas_musica[guild_id].pop(0)
-        try:
-            source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS), volume=1.5)
-            ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
-            asyncio.run_coroutine_threadsafe(
-                ctx.send(f"🎶 Tocando agora: **{titulo}**"),
-                bot.loop
-            )
-        except Exception as e:
-            print(f"Erro ao reproduzir áudio: {e}")
 
 # --- Sistema de Aprovação e Entrada ---
 class ConvidouSelect(discord.ui.Select):
@@ -181,88 +147,6 @@ async def verificar_membros_sem_cargo():
 @verificar_membros_sem_cargo.before_loop
 async def before_verificar():
     await bot.wait_until_ready()
-
-# --- Comandos de Música ---
-@bot.command(name="play", aliases=["p", "tocar"])
-async def play(ctx, *, busca: str):
-    if ctx.channel.id != CANAL_MUSICA_ID:
-        return
-
-    if not ctx.author.voice:
-        return await ctx.send("❌ Você precisa estar em um canal de voz primeiro!")
-
-    canal_voz = ctx.author.voice.channel
-    
-    try:
-        if not ctx.voice_client:
-            await canal_voz.connect()
-        elif ctx.voice_client.channel != canal_voz:
-            await ctx.voice_client.move_to(canal_voz)
-    except Exception as e:
-        return await ctx.send(f"❌ Erro ao conectar no canal de voz: `{e}`")
-
-    await ctx.send(f"🔎 Procurando por: `{busca}`...")
-
-    loop = asyncio.get_event_loop()
-    try:
-        with yt_dlp.YoutubeDL(YDL_OPTIONS) as ydl:
-            info = await loop.run_in_executor(None, lambda: ydl.extract_info(busca, download=False))
-            if 'entries' in info:
-                info = info['entries'][0]
-            url = info['url']
-            titulo = info['title']
-    except Exception as e:
-        return await ctx.send(f"❌ Erro ao buscar a música: `{e}`")
-
-    guild_id = ctx.guild.id
-    if guild_id not in filas_musica:
-        filas_musica[guild_id] = []
-
-    if ctx.voice_client.is_playing() or ctx.voice_client.is_paused():
-        filas_musica[guild_id].append((url, titulo))
-        await ctx.send(f"📝 Adicionado à fila: **{titulo}**")
-    else:
-        try:
-            source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS), volume=1.5)
-            ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
-            await ctx.send(f"🎶 Tocando agora: **{titulo}**")
-        except Exception as e:
-            await ctx.send(f"❌ Erro ao iniciar a reprodução de áudio: `{e}`")
-
-@bot.command(name="skip", aliases=["pular"])
-async def skip(ctx):
-    if ctx.channel.id != CANAL_MUSICA_ID:
-        return
-
-    if ctx.voice_client and ctx.voice_client.is_playing():
-        ctx.voice_client.stop()
-        await ctx.send("⏭️ Música pulada!")
-    else:
-        await ctx.send("❌ Não há nenhuma música tocando no momento.")
-
-@bot.command(name="stop", aliases=["parar"])
-async def stop(ctx):
-    if ctx.channel.id != CANAL_MUSICA_ID:
-        return
-
-    guild_id = ctx.guild.id
-    if guild_id in filas_musica:
-        filas_musica[guild_id].clear()
-    if ctx.voice_client:
-        ctx.voice_client.stop()
-        await ctx.send("⏹️ Música parada e fila limpa.")
-
-@bot.command(name="sair", aliases=["leave"])
-async def sair(ctx):
-    if ctx.channel.id != CANAL_MUSICA_ID:
-        return
-
-    guild_id = ctx.guild.id
-    if guild_id in filas_musica:
-        filas_musica[guild_id].clear()
-    if ctx.voice_client:
-        await ctx.voice_client.disconnect()
-        await ctx.send("👋 Saí do canal de voz.")
 
 # --- Eventos Principais ---
 @bot.event
