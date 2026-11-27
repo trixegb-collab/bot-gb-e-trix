@@ -39,13 +39,12 @@ intents.voice_states = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-# --- Configurações do Player de Música (Atualizadas para evitar bloqueio) ---
+# --- Configurações do Player de Música (SoundCloud) ---
 YDL_OPTIONS = {
     'format': 'bestaudio/best',
     'noplaylist': True,
-    'default_search': 'ytsearch',
+    'default_search': 'scsearch',
     'quiet': True,
-    'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
 }
 
 FFMPEG_OPTIONS = {
