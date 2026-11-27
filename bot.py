@@ -35,15 +35,17 @@ CARGO_APROVADO_ID = 1573623632855572480      # Cargo dado ao ser aprovado
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
+intents.voice_states = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-# --- Configurações do Player de Música ---
+# --- Configurações do Player de Música (Atualizadas para evitar bloqueio) ---
 YDL_OPTIONS = {
     'format': 'bestaudio/best',
     'noplaylist': True,
     'default_search': 'ytsearch',
     'quiet': True,
+    'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
 }
 
 FFMPEG_OPTIONS = {
