@@ -38,7 +38,7 @@ intents.message_content = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-# --- Configurações do Player de Música (yt-dlp e FFmpeg) ---
+# --- Configurações do Player de Música ---
 YDL_OPTIONS = {
     'format': 'bestaudio/best',
     'noplaylist': True,
@@ -57,12 +57,15 @@ def tocar_proxima(ctx):
     guild_id = ctx.guild.id
     if guild_id in filas_musica and len(filas_musica[guild_id]) > 0:
         url, titulo = filas_musica[guild_id].pop(0)
-        source = discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
-        ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
-        asyncio.run_coroutine_threadsafe(
-            ctx.send(f"🎶 Tocando agora: **{titulo}**"),
-            bot.loop
-        )
+        try:
+            source = discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
+            ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
+            asyncio.run_coroutine_threadsafe(
+                ctx.send(f"🎶 Tocando agora: **{titulo}**"),
+                bot.loop
+            )
+        except Exception as e:
+            print(f"Erro ao reproduzir áudio: {e}")
 
 # --- Sistema de Aprovação e Entrada ---
 class ConvidouSelect(discord.ui.Select):
@@ -177,7 +180,7 @@ async def verificar_membros_sem_cargo():
 async def before_verificar():
     await bot.wait_until_ready()
 
-# --- Comandos de Música (Restritos ao Canal Específico e Silenciosos fora dele) ---
+# --- Comandos de Música ---
 @bot.command(name="play", aliases=["p", "tocar"])
 async def play(ctx, *, busca: str):
     if ctx.channel.id != CANAL_MUSICA_ID:
@@ -187,10 +190,14 @@ async def play(ctx, *, busca: str):
         return await ctx.send("❌ Você precisa estar em um canal de voz primeiro!")
 
     canal_voz = ctx.author.voice.channel
-    if not ctx.voice_client:
-        await canal_voz.connect()
-    elif ctx.voice_client.channel != canal_voz:
-        await ctx.voice_client.move_to(canal_voz)
+    
+    try:
+        if not ctx.voice_client:
+            await canal_voz.connect()
+        elif ctx.voice_client.channel != canal_voz:
+            await ctx.voice_client.move_to(canal_voz)
+    except Exception as e:
+        return await ctx.send(f"❌ Erro ao conectar no canal de voz: `{e}`")
 
     await ctx.send(f"🔎 Procurando por: `{busca}`...")
 
@@ -203,7 +210,7 @@ async def play(ctx, *, busca: str):
             url = info['url']
             titulo = info['title']
     except Exception as e:
-        return await ctx.send(f"❌ Erro ao buscar a música: {e}")
+        return await ctx.send(f"❌ Erro ao buscar a música: `{e}`")
 
     guild_id = ctx.guild.id
     if guild_id not in filas_musica:
@@ -213,9 +220,12 @@ async def play(ctx, *, busca: str):
         filas_musica[guild_id].append((url, titulo))
         await ctx.send(f"📝 Adicionado à fila: **{titulo}**")
     else:
-        source = discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
-        ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
-        await ctx.send(f"🎶 Tocando agora: **{titulo}**")
+        try:
+            source = discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
+            ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
+            await ctx.send(f"🎶 Tocando agora: **{titulo}**")
+        except Exception as e:
+            await ctx.send(f"❌ Erro ao iniciar a reprodução de áudio: `{e}`")
 
 @bot.command(name="skip", aliases=["pular"])
 async def skip(ctx):
