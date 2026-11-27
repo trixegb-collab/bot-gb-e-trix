@@ -1,9 +1,7 @@
 FROM python:3.11-slim
 
-# Instala as dependências do sistema necessárias para áudio, voz e compilação de pacotes
+# Instala apenas as dependências essenciais do sistema
 RUN apt-get update && apt-get install -y \
-    ffmpeg \
-    libsodium-dev \
     gcc \
     g++ \
     libffi-dev \
