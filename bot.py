@@ -177,7 +177,7 @@ async def verificar_membros_sem_cargo():
 async def before_verificar():
     await bot.wait_until_ready()
 
-# --- Comandos de Música (Restritos ao Canal Específico) ---
+# --- Comandos de Música (Restritos ao Canal Específico e Silenciosos fora dele) ---
 @bot.command(name="play", aliases=["p", "tocar"])
 async def play(ctx, *, busca: str):
     if ctx.channel.id != CANAL_MUSICA_ID:
