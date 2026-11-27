@@ -1,4 +1,5 @@
 discord.py
 flask
 PyNaCl==1.5.0
+davey
 yt-dlp
