@@ -2,3 +2,4 @@ discord.py
 flask
 PyNaCl
 yt-dlp
+ffmpeg-python
