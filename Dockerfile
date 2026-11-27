@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.11-slim
 
 # Instala as dependências do sistema necessárias para áudio, voz e compilação de pacotes
 RUN apt-get update && apt-get install -y \
