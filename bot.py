@@ -39,7 +39,7 @@ intents.voice_states = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-# --- Configurações do Player de Música (SoundCloud) ---
+# --- Configurações do Player de Música (SoundCloud otimizado) ---
 YDL_OPTIONS = {
     'format': 'bestaudio/best',
     'noplaylist': True,
@@ -47,10 +47,10 @@ YDL_OPTIONS = {
     'quiet': True,
 }
 
-# Opções de FFmpeg otimizadas com buffer e reconexão para nuvem (Render)
+# Opções de FFmpeg com buffer, reconexão e ganho de volume para evitar silêncio
 FFMPEG_OPTIONS = {
     'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5 -nostdin',
-    'options': '-vn -b:a 128k'
+    'options': '-vn -af volume=2.0'
 }
 
 filas_musica = {}
@@ -60,7 +60,7 @@ def tocar_proxima(ctx):
     if guild_id in filas_musica and len(filas_musica[guild_id]) > 0:
         url, titulo = filas_musica[guild_id].pop(0)
         try:
-            source = discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
+            source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS), volume=1.5)
             ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
             asyncio.run_coroutine_threadsafe(
                 ctx.send(f"🎶 Tocando agora: **{titulo}**"),
@@ -223,7 +223,7 @@ async def play(ctx, *, busca: str):
         await ctx.send(f"📝 Adicionado à fila: **{titulo}**")
     else:
         try:
-            source = discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS)
+            source = discord.PCMVolumeTransformer(discord.FFmpegPCMAudio(url, **FFMPEG_OPTIONS), volume=1.5)
             ctx.voice_client.play(source, after=lambda e: tocar_proxima(ctx))
             await ctx.send(f"🎶 Tocando agora: **{titulo}**")
         except Exception as e:
